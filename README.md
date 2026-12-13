@@ -81,3 +81,32 @@ The algorithm uses `O(nW)` time and `O(nW)` memory. This is pseudo-polynomial be
 - Knapsack uses integer weights and a DP table, so very large capacities can require substantial memory.
 - Products with equal keys may appear in either order in QuickSelect / QuickSort.
 - The program focuses on the required algorithms; it does not include a graphical user interface.
+
+## Qt Desktop GUI
+
+A professional desktop interface is included in `qt/` and uses the same C++ algorithm implementation in `src/`.
+
+### Requirements
+- Qt 5.15+ or Qt 6 (Widgets)
+- CMake 3.16+
+- C++17 compiler
+
+### Build with CMake
+
+```bash
+cmake -S . -B build
+cmake --build build --config Release
+```
+
+Run the generated `smart_resource_gui` executable. On Windows, the executable is typically in `build/Release/` for multi-configuration generators or directly in `build/` for MinGW/Makefiles.
+
+### GUI features
+- Overview dashboard with product count, median price and total expected profit.
+- CSV import with basic input validation.
+- Product inventory table and product-ID search.
+- Merge Sort and Randomized QuickSort by price or expected profit.
+- QuickSelect for kth cheapest / kth most profitable and median calculation.
+- 0/1 Knapsack optimization with selected-product reconstruction.
+- Runtime benchmark suite for 100, 1,000, 10,000 and 100,000 products; exports `results/benchmark.csv`.
+
+The GUI starts with a built-in sample dataset. Use **Import CSV** to load your own file. Expected columns: `id,price,weight,priority,expected_profit`.
