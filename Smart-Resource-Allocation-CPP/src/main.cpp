@@ -1,45 +1,56 @@
 #include "Algorithms.h"
 #include "Knapsack.h"
 #include <chrono>
-#include <cmath>
+#include <cstdlib>
+#include <ctime>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <random>
 #include <sstream>
 #include <stdexcept>
-#include <cstdlib>
-#include <ctime>
-
-using Clock = std::chrono::high_resolution_clock;
+#include <string>
+#include <vector>
 
 std::vector<Product> loadCSV(const std::string &filename)
 {
     std::ifstream in(filename);
     if (!in)
+    {
         throw std::runtime_error("Cannot open " + filename);
+    }
+
     std::vector<Product> products;
     std::string line;
-    std::getline(in, line); // header
+    std::getline(in, line); // Skip CSV header
+
     while (std::getline(in, line))
     {
-        if (line.empty())
+        if (line.empty() || line == "\r")
+        {
             continue;
+        }
+
         std::stringstream ss(line);
-        std::string cell;
-        Product p;
+        std::string idStr, priceStr, weightStr, priorityStr, profitStr;
+
+        if (!std::getline(ss, idStr, ',') ||
+            !std::getline(ss, priceStr, ',') ||
+            !std::getline(ss, weightStr, ',') ||
+            !std::getline(ss, priorityStr, ',') ||
+            !std::getline(ss, profitStr, ','))
+        {
+            throw std::runtime_error("Incomplete CSV row: " + line);
+        }
+
         try
         {
-            std::getline(ss, cell, ',');
-            p.id = std::stoi(cell);
-            std::getline(ss, cell, ',');
-            p.price = std::stod(cell);
-            std::getline(ss, cell, ',');
-            p.weight = std::stoi(cell);
-            std::getline(ss, cell, ',');
-            p.priority = std::stoi(cell);
-            std::getline(ss, cell, ',');
-            p.expectedProfit = std::stod(cell);
+            Product p;
+            p.id = std::stoi(idStr);
+            p.price = std::stod(priceStr);
+            p.weight = std::stoi(weightStr);
+            p.priority = std::stoi(priorityStr);
+            p.expectedProfit = std::stod(profitStr);
             products.push_back(p);
         }
         catch (...)
@@ -47,53 +58,112 @@ std::vector<Product> loadCSV(const std::string &filename)
             throw std::runtime_error("Invalid CSV row: " + line);
         }
     }
+
     return products;
 }
 
-std::vector<Product> generateProducts(int n, unsigned seed = 42)
+std::vector<Product> generateProducts(int n, unsigned int seed = 42)
 {
     std::mt19937 rng(seed);
     std::uniform_real_distribution<double> priceDist(5.0, 500.0);
-    std::uniform_int_distribution<int> weightDist(1, 50), priorityDist(1, 5);
+    std::uniform_int_distribution<int> weightDist(1, 50);
+    std::uniform_int_distribution<int> priorityDist(1, 5);
     std::uniform_real_distribution<double> profitDist(1.0, 300.0);
-    std::vector<Product> v;
-    v.reserve(n);
-    for (int i = 1; i <= n; ++i)
-        v.push_back({i, priceDist(rng), weightDist(rng), priorityDist(rng), profitDist(rng)});
-    return v;
-}
 
-template <class Function>
-double measureMs(Function fn)
-{
-    auto start = Clock::now();
-    fn();
-    auto end = Clock::now();
-    return std::chrono::duration<double, std::milli>(end - start).count();
+    std::vector<Product> products;
+    for (int i = 1; i <= n; i++)
+    {
+        Product p;
+        p.id = i;
+        p.price = priceDist(rng);
+        p.weight = weightDist(rng);
+        p.priority = priorityDist(rng);
+        p.expectedProfit = profitDist(rng);
+        products.push_back(p);
+    }
+
+    return products;
 }
 
 void benchmark()
 {
-    std::ofstream out("results/benchmark.csv");
-    out << "n,key,merge_sort_ms,randomized_quicksort_ms\n";
-    for (int n : {100, 1000, 10000, 100000})
+    std::ofstream out("benchmark.csv");
+    if (!out)
     {
-        auto original = generateProducts(n, 100 + n);
-        for (const std::string key : {"price", "profit"})
+        std::cout << "Warning: Could not open benchmark.csv for writing.\n";
+    }
+    else
+    {
+        out << "n,key,merge_sort_ms,randomized_quicksort_ms\n";
+    }
+
+    std::cout << "\n";
+    std::cout << std::left
+              << std::setw(16) << "Input Size (n)"
+              << std::setw(12) << "Sort Key"
+              << std::setw(18) << "Merge Sort (ms)"
+              << std::setw(18) << "QuickSort (ms)"
+              << std::setw(16) << "Faster" << "\n";
+
+    std::cout << "--------------------------------------------------------------------------------\n";
+    std::cout << std::fixed << std::setprecision(4);
+
+    int sizes[4] = {100, 1000, 10000, 100000};
+    std::string keys[2] = {"price", "profit"};
+
+    for (int s = 0; s < 4; s++)
+    {
+        int n = sizes[s];
+        std::vector<Product> original = generateProducts(n, n);
+
+        for (int k = 0; k < 2; k++)
         {
-            auto a = original, b = original;
-            double mergeMs = measureMs([&]
-                                       { Algorithms::mergeSort(a, key); });
-            double quickMs = measureMs([&]
-                                       { Algorithms::randomizedQuickSort(b, key); });
-            out << n << ',' << key << ',' << std::fixed << std::setprecision(4)
-                << mergeMs << ',' << quickMs << '\n';
-            std::cout << "n=" << n << ", key=" << key
-                      << " | Merge Sort: " << mergeMs
-                      << " ms | Randomized QuickSort: " << quickMs << " ms\n";
+            std::string key = keys[k];
+            std::vector<Product> copyForMerge = original;
+            std::vector<Product> copyForQuick = original;
+
+            std::chrono::high_resolution_clock::time_point startMerge = std::chrono::high_resolution_clock::now();
+            Algorithms::mergeSort(copyForMerge, key);
+            std::chrono::high_resolution_clock::time_point endMerge = std::chrono::high_resolution_clock::now();
+            double mergeMs = std::chrono::duration<double, std::milli>(endMerge - startMerge).count();
+
+            std::chrono::high_resolution_clock::time_point startQuick = std::chrono::high_resolution_clock::now();
+            Algorithms::randomizedQuickSort(copyForQuick, key);
+            std::chrono::high_resolution_clock::time_point endQuick = std::chrono::high_resolution_clock::now();
+            double quickMs = std::chrono::duration<double, std::milli>(endQuick - startQuick).count();
+
+            std::string faster = "Tie";
+            if (quickMs < mergeMs)
+            {
+                faster = "QuickSort";
+            }
+            else if (mergeMs < quickMs)
+            {
+                faster = "Merge Sort";
+            }
+
+            if (out)
+            {
+                out << n << "," << key << ","
+                    << std::fixed << std::setprecision(4)
+                    << mergeMs << "," << quickMs << "\n";
+            }
+
+            std::cout << std::left
+                      << std::setw(16) << n
+                      << std::setw(12) << key
+                      << std::setw(18) << mergeMs
+                      << std::setw(18) << quickMs
+                      << std::setw(16) << faster << "\n";
         }
     }
-    std::cout << "\nBenchmark saved to results/benchmark.csv\n";
+
+    std::cout << "--------------------------------------------------------------------------------\n";
+
+    if (out)
+    {
+        std::cout << "Benchmark saved to benchmark.csv\n";
+    }
 }
 
 int main()
@@ -219,7 +289,6 @@ int main()
             {
                 std::cout << "Invalid choice.\n";
             }
-            std::cout << "Back to Main Dashboard...\n";
             system("pause");
             system("cls");
         }
