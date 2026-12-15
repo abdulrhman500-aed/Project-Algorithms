@@ -263,20 +263,84 @@ int main()
             else if (choice == 7)
             {
                 std::cout << "Solve 0/1 Knapsack Screen:\n";
-                int capacity;
+                int capacity = 0;
                 std::cout << "Enter maximum carrying capacity: ";
-                std::cin >> capacity;
-                auto result = solveKnapsack(products, capacity);
-                std::cout << "Maximum profit: " << result.maxProfit
-                          << "\nTotal weight: " << result.totalWeight << '\n';
-                std::cout << "Selected products:\n";
-                Algorithms::printProducts(result.selected);
-                std::cout << "DP table (rows=items considered, columns=capacity 0..W):\n";
-                for (const auto &row : result.dp)
+
+                if (!(std::cin >> capacity) || capacity < 0)
                 {
-                    for (double x : row)
-                        std::cout << std::setw(8) << x << ' ';
-                    std::cout << '\n';
+                    std::cin.clear();
+                    std::cin.ignore(10000, '\n');
+                    std::cout << "Invalid capacity. Please enter a non-negative integer.\n";
+                }
+                else
+                {
+                    KnapsackResult result = solveKnapsack(products, capacity);
+
+                    std::cout << std::fixed << std::setprecision(2);
+                    std::cout << "\n========================================================\n";
+                    std::cout << "0/1 Knapsack Optimization Results\n";
+                    std::cout << "========================================================\n";
+                    std::cout << std::left
+                              << std::setw(18) << "Max Capacity" << ": " << capacity << "\n"
+                              << std::setw(18) << "Total Weight" << ": " << result.totalWeight << "\n"
+                              << std::setw(18) << "Maximum Profit" << ": " << result.maxProfit << "\n"
+                              << std::setw(18) << "Items Selected" << ": " << result.selected.size() << "\n";
+                    std::cout << "--------------------------------------------------------\n";
+
+                    std::cout << "Selected Products:\n";
+                    if (result.selected.empty())
+                    {
+                        std::cout << "No products fit within the given capacity.\n";
+                    }
+                    else
+                    {
+                        Algorithms::printProducts(result.selected);
+                    }
+
+                    std::cout << "\nDP Table (Rows = Items 0..n, Columns = Capacity 0..W):\n";
+
+                    int numRows = result.dp.size();
+                    int numCols = result.dp[0].size();
+                    int colsPerBlock = 10;
+
+                    for (int startCol = 0; startCol < numCols; startCol += colsPerBlock)
+                    {
+                        int endCol = startCol + colsPerBlock - 1;
+                        if (endCol >= numCols)
+                        {
+                            endCol = numCols - 1;
+                        }
+
+                        int lineWidth = 10 + (endCol - startCol + 1) * 10;
+                        std::cout << std::string(lineWidth, '-') << "\n";
+
+                        // Print column header row (w=0, w=1, ...)
+                        std::cout << std::right << std::setw(8) << "Item" << " |";
+                        for (int w = startCol; w <= endCol; w++)
+                        {
+                            std::string colHeader = "w=" + std::to_string(w);
+                            std::cout << std::setw(10) << colHeader;
+                        }
+                        std::cout << "\n"
+                                  << std::string(lineWidth, '-') << "\n";
+
+                        // Print DP values for each item row
+                        for (int i = 0; i < numRows; i++)
+                        {
+                            std::string rowLabel = "Item " + std::to_string(i);
+                            std::cout << std::right << std::setw(8) << rowLabel << " |";
+
+                            for (int w = startCol; w <= endCol; w++)
+                            {
+                                std::cout << std::setw(10) << result.dp[i][w];
+                            }
+                            std::cout << "\n";
+                        }
+
+                        std::cout << std::string(lineWidth, '-') << "\n\n";
+                    }
+
+                    std::cout << std::left;
                 }
             }
             else if (choice == 8)
