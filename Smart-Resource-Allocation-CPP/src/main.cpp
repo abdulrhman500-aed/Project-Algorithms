@@ -8,6 +8,8 @@
 #include <random>
 #include <sstream>
 #include <stdexcept>
+#include <cstdlib>
+#include <ctime>
 
 using Clock = std::chrono::high_resolution_clock;
 
@@ -96,6 +98,7 @@ void benchmark()
 
 int main()
 {
+    srand(time(0));
     try
     {
         std::vector<Product> products;
@@ -126,37 +129,70 @@ int main()
             if (!(std::cin >> choice))
                 break;
 
+            system("cls");
             if (choice == 1)
             {
+                std::cout << "Display Products Screen:\n";
                 Algorithms::printProducts(products);
             }
             else if (choice == 2)
             {
+                std::cout << "Merge Sort by price Screen:\n";
                 auto copy = products;
                 Algorithms::mergeSort(copy, "price");
                 Algorithms::printProducts(copy);
             }
             else if (choice == 3)
             {
+                std::cout << "Randomized QuickSort by expected profit Screen:\n";
                 auto copy = products;
                 Algorithms::randomizedQuickSort(copy, "profit");
                 Algorithms::printProducts(copy);
             }
             else if (choice == 4 || choice == 6)
             {
-                int k;
-                std::cout << "Enter k (1 = smallest/most profitable rank): ";
+                int n = products.size();
+                std::string key = "";
+
+                if (choice == 4)
+                {
+                    std::cout << "Find kth cheapest product Screen:\n";
+                    std::cout << "Enter k (1 = cheapest, up to " << n << "): ";
+                    key = "price";
+                }
+                else
+                {
+                    std::cout << "Find kth most profitable product Screen:\n";
+                    std::cout << "Enter k (1 = most profitable, up to " << n << "): ";
+                    key = "profit";
+                }
+
+                int k = 0;
                 std::cin >> k;
-                Product p = Algorithms::quickSelect(products, k, choice == 4 ? "price" : "profit");
-                std::cout << "Product ID: " << p.id << " | Price: " << p.price
+
+                int rank = k;
+                if (choice == 6 && k >= 1 && k <= n)
+                {
+                    rank = n - k + 1;
+                }
+                auto copy = products;
+                Algorithms::randomizedQuickSort(copy, key);
+                Algorithms::printProducts(copy);
+                Product p = Algorithms::quickSelect(products, rank, key);
+                std::cout << "\nProduct ID: " << p.id << " | Price: " << p.price
                           << " | Profit: " << p.expectedProfit << '\n';
             }
             else if (choice == 5)
             {
+                // auto copy = products;
+                // Algorithms::randomizedQuickSort(copy, "profit");
+                // Algorithms::printProducts(copy);
+                std::cout << "Find median product price:\n";
                 std::cout << "Median price = " << Algorithms::medianPrice(products) << '\n';
             }
             else if (choice == 7)
             {
+                std::cout << "Solve 0/1 Knapsack Screen:\n";
                 int capacity;
                 std::cout << "Enter maximum carrying capacity: ";
                 std::cin >> capacity;
@@ -175,12 +211,17 @@ int main()
             }
             else if (choice == 8)
             {
+                std::cout << "Run sorting benchmarks (100 to 100,000) Screen:\n";
+
                 benchmark();
             }
             else if (choice != 0)
             {
                 std::cout << "Invalid choice.\n";
             }
+            std::cout << "Back to Main Dashboard...\n";
+            system("pause");
+            system("cls");
         }
     }
     catch (const std::exception &e)

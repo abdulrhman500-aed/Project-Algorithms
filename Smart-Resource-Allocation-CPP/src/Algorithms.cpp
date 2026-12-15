@@ -3,6 +3,8 @@
 #include <iostream>
 #include <random>
 #include <stdexcept>
+#include <iomanip>
+#include <ctime>
 
 namespace
 {
@@ -19,52 +21,104 @@ namespace
         throw std::invalid_argument("Unknown sort key: " + key);
     }
 
-    void merge(std::vector<Product> &a, int left, int mid, int right,
-               const std::string &key)
+    void merge(std::vector<Product> &products, int left, int mid, int right, const std::string &key)
     {
-        std::vector<Product> L(a.begin() + left, a.begin() + mid + 1);
-        std::vector<Product> R(a.begin() + mid + 1, a.begin() + right + 1);
-        int i = 0, j = 0, k = left;
-        while (i < static_cast<int>(L.size()) && j < static_cast<int>(R.size()))
+        int leftSize = mid - left + 1;
+        int rightSize = right - mid;
+
+        std::vector<Product> leftArray(leftSize);
+        std::vector<Product> rightArray(rightSize);
+
+        for (int i = 0; i < leftSize; i++)
         {
-            if (valueOf(L[i], key) <= valueOf(R[j], key))
-                a[k++] = L[i++];
-            else
-                a[k++] = R[j++];
+            leftArray[i] = products[left + i];
         }
-        while (i < static_cast<int>(L.size()))
-            a[k++] = L[i++];
-        while (j < static_cast<int>(R.size()))
-            a[k++] = R[j++];
+
+        for (int j = 0; j < rightSize; j++)
+        {
+            rightArray[j] = products[mid + 1 + j];
+        }
+
+        int i = 0;
+        int j = 0;
+        int k = left;
+
+        while (i < leftSize && j < rightSize)
+        {
+            double leftValue = valueOf(leftArray[i], key);
+            double rightValue = valueOf(rightArray[j], key);
+
+            if (leftValue <= rightValue)
+            {
+                products[k] = leftArray[i];
+                i++;
+            }
+            else
+            {
+                products[k] = rightArray[j];
+                j++;
+            }
+            k++;
+        }
+
+        while (i < leftSize)
+        {
+            products[k] = leftArray[i];
+            i++;
+            k++;
+        }
+
+        while (j < rightSize)
+        {
+            products[k] = rightArray[j];
+            j++;
+            k++;
+        }
     }
 
-    void mergeSortRec(std::vector<Product> &a, int l, int r, const std::string &key)
+    void mergeSortRec(std::vector<Product> &products, int left, int right, const std::string &key)
     {
-        if (l >= r)
+        if (left >= right)
+        {
             return;
-        int mid = l + (r - l) / 2;
-        mergeSortRec(a, l, mid, key);
-        mergeSortRec(a, mid + 1, r, key);
-        merge(a, l, mid, r, key);
+        }
+
+        int mid = (left + right) / 2;
+
+        mergeSortRec(products, left, mid, key);
+        mergeSortRec(products, mid + 1, right, key);
+        merge(products, left, mid, right, key);
     }
 
-    int partitionRandom(std::vector<Product> &a, int low, int high,
+    int partitionRandom(std::vector<Product> &products, int low, int high,
                         const std::string &key, std::mt19937 &rng)
     {
-        std::uniform_int_distribution<int> dist(low, high);
-        int pivotIndex = dist(rng);
-        std::swap(a[pivotIndex], a[high]);
-        double pivot = valueOf(a[high], key);
+        int rangeSize = high - low + 1;
+        int pivotIndex = low + (rng() % rangeSize);
+
+        Product temp = products[pivotIndex];
+        products[pivotIndex] = products[high];
+        products[high] = temp;
+
+        double pivot = valueOf(products[high], key);
         int i = low - 1;
-        for (int j = low; j < high; ++j)
+
+        for (int j = low; j < high; j++)
         {
-            if (valueOf(a[j], key) <= pivot)
+            double currentValue = valueOf(products[j], key);
+            if (currentValue <= pivot)
             {
-                ++i;
-                std::swap(a[i], a[j]);
+                i++;
+                temp = products[i];
+                products[i] = products[j];
+                products[j] = temp;
             }
         }
-        std::swap(a[i + 1], a[high]);
+
+        temp = products[i + 1];
+        products[i + 1] = products[high];
+        products[high] = temp;
+
         return i + 1;
     }
 
@@ -78,20 +132,35 @@ namespace
         quickSortRec(a, p + 1, high, key, rng);
     }
 
-    int partitionForSelect(std::vector<Product> &a, int low, int high,
+    int partitionForSelect(std::vector<Product> &products, int low, int high,
                            const std::string &key, std::mt19937 &rng)
     {
-        std::uniform_int_distribution<int> dist(low, high);
-        int pi = dist(rng);
-        std::swap(a[pi], a[high]);
-        double pivot = valueOf(a[high], key);
+        int rangeSize = high - low + 1;
+        int pivotIndex = low + (rng() % rangeSize);
+
+        Product temp = products[pivotIndex];
+        products[pivotIndex] = products[high];
+        products[high] = temp;
+
+        double pivot = valueOf(products[high], key);
         int i = low;
-        for (int j = low; j < high; ++j)
+
+        for (int j = low; j < high; j++)
         {
-            if (valueOf(a[j], key) < pivot)
-                std::swap(a[i++], a[j]);
+            double currentValue = valueOf(products[j], key);
+            if (currentValue < pivot)
+            {
+                temp = products[i];
+                products[i] = products[j];
+                products[j] = temp;
+                i++;
+            }
         }
-        std::swap(a[i], a[high]);
+
+        temp = products[i];
+        products[i] = products[high];
+        products[high] = temp;
+
         return i;
     }
 }
@@ -104,52 +173,104 @@ namespace Algorithms
             mergeSortRec(a, 0, static_cast<int>(a.size()) - 1, key);
     }
 
-    void randomizedQuickSort(std::vector<Product> &a, const std::string &key)
+    void randomizedQuickSort(std::vector<Product> &products, const std::string &key)
     {
-        if (a.empty())
+        int n = products.size();
+        if (n <= 1)
+        {
             return;
-        std::random_device rd;
-        std::mt19937 rng(rd());
-        quickSortRec(a, 0, static_cast<int>(a.size()) - 1, key, rng);
+        }
+
+        std::mt19937 rng(time(0)); // Requires #include <ctime>
+        quickSortRec(products, 0, n - 1, key, rng);
     }
 
-    Product quickSelect(std::vector<Product> a, int k, const std::string &key)
+    Product quickSelect(std::vector<Product> products, int k, const std::string &key)
     {
-        if (k < 1 || k > static_cast<int>(a.size()))
+        int n = products.size();
+        if (k < 1 || k > n)
+        {
             throw std::out_of_range("k must be between 1 and number of products.");
-        std::random_device rd;
-        std::mt19937 rng(rd());
-        int target = k - 1, low = 0, high = static_cast<int>(a.size()) - 1;
+        }
+
+        std::mt19937 rng(time(0)); // Requires #include <ctime>
+
+        int targetIndex = k - 1;
+        int low = 0;
+        int high = n - 1;
+
         while (low <= high)
         {
-            int p = partitionForSelect(a, low, high, key, rng);
-            if (p == target)
-                return a[p];
-            if (p < target)
-                low = p + 1;
+            int pivotIndex = partitionForSelect(products, low, high, key, rng);
+
+            if (pivotIndex == targetIndex)
+            {
+                return products[pivotIndex];
+            }
+            else if (pivotIndex < targetIndex)
+            {
+                low = pivotIndex + 1;
+            }
             else
-                high = p - 1;
+            {
+                high = pivotIndex - 1;
+            }
         }
+
         throw std::runtime_error("QuickSelect failed.");
     }
 
     double medianPrice(const std::vector<Product> &products)
     {
-        if (products.empty())
+        int n = products.size();
+        if (n == 0)
+        {
             throw std::invalid_argument("Dataset is empty.");
-        int n = static_cast<int>(products.size());
+        }
+
         if (n % 2 == 1)
-            return quickSelect(products, n / 2 + 1, "price").price;
-        double left = quickSelect(products, n / 2, "price").price;
-        double right = quickSelect(products, n / 2 + 1, "price").price;
-        return (left + right) / 2.0;
+        {
+            int middlePosition = (n / 2) + 1;
+            Product middleProduct = quickSelect(products, middlePosition, "price");
+            return middleProduct.price;
+        }
+        else
+        {
+            int leftPosition = n / 2;
+            int rightPosition = (n / 2) + 1;
+
+            Product leftProduct = quickSelect(products, leftPosition, "price");
+            Product rightProduct = quickSelect(products, rightPosition, "price");
+
+            double median = (leftProduct.price + rightProduct.price) / 2.0;
+            return median;
+        }
     }
 
     void printProducts(const std::vector<Product> &products)
     {
-        std::cout << "ID\tPrice\tWeight\tPriority\tExpected Profit\n";
-        for (const auto &p : products)
-            std::cout << p.id << '\t' << p.price << '\t' << p.weight << '\t'
-                      << p.priority << '\t' << p.expectedProfit << '\n';
+        std::cout << std::left
+                  << std::setw(8) << "ID"
+                  << std::setw(12) << "Price"
+                  << std::setw(10) << "Weight"
+                  << std::setw(10) << "Priority"
+                  << std::setw(16) << "Expected Profit" << "\n";
+
+        std::cout << "--------------------------------------------------------\n";
+        
+        std::cout << std::fixed << std::setprecision(2);
+        
+        int n = products.size();
+        for (int i = 0; i < n; i++)
+        {
+            Product p = products[i];
+            std::cout << std::left
+            << std::setw(8) << p.id
+            << std::setw(12) << p.price
+            << std::setw(10) << p.weight
+            << std::setw(10) << p.priority
+            << std::setw(16) << p.expectedProfit << "\n";
+        }
+        std::cout << "--------------------------------------------------------\n";
     }
 }
