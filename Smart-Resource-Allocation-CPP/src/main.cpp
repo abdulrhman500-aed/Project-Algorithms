@@ -166,9 +166,183 @@ void benchmark()
     }
 }
 
-int main()
+int runCommandMode(int argc, char *argv[])
+{
+    if (argc < 3)
+    {
+        std::cerr << "Missing command.\n";
+        return 1;
+    }
+
+    std::string command = argv[2];
+    std::cout << std::fixed << std::setprecision(4);
+
+    if (command == "generate" && argc >= 5)
+    {
+        int n = std::stoi(argv[3]);
+        unsigned int seed = std::stoi(argv[4]);
+        std::vector<Product> products = generateProducts(n, seed);
+
+        for (int i = 0; i < (int)products.size(); i++)
+        {
+            Product p = products[i];
+            std::cout << p.id << "," << p.price << "," << p.weight << ","
+                      << p.priority << "," << p.expectedProfit << "\n";
+        }
+        return 0;
+    }
+    else if (command == "sort" && argc >= 6)
+    {
+        std::string csvPath = argv[3];
+        std::string algo = argv[4]; // "merge" or "quick"
+        std::string key = argv[5];  // "price" or "profit"
+
+        std::vector<Product> products = loadCSV(csvPath);
+
+        std::chrono::high_resolution_clock::time_point start = std::chrono::high_resolution_clock::now();
+        if (algo == "merge")
+        {
+            Algorithms::mergeSort(products, key);
+        }
+        else
+        {
+            Algorithms::randomizedQuickSort(products, key);
+        }
+        std::chrono::high_resolution_clock::time_point end = std::chrono::high_resolution_clock::now();
+        double elapsedMs = std::chrono::duration<double, std::milli>(end - start).count();
+
+        std::cout << "TIME_MS," << elapsedMs << "\n";
+        for (int i = 0; i < (int)products.size(); i++)
+        {
+            Product p = products[i];
+            std::cout << p.id << "," << p.price << "," << p.weight << ","
+                      << p.priority << "," << p.expectedProfit << "\n";
+        }
+        return 0;
+    }
+    else if (command == "select" && argc >= 7)
+    {
+        std::string csvPath = argv[3];
+        std::string method = argv[4];   // "random" or "mom"
+        std::string taskType = argv[5]; // "cheapest", "profitable", or "median"
+        int k = std::stoi(argv[6]);
+
+        std::vector<Product> products = loadCSV(csvPath);
+        int n = products.size();
+
+        if (taskType == "median")
+        {
+            double med = Algorithms::medianPrice(products);
+            std::cout << "MEDIAN," << med << "\n";
+            return 0;
+        }
+
+        std::string key = (taskType == "cheapest") ? "price" : "profit";
+        int rank = k;
+        if (taskType == "profitable" && k >= 1 && k <= n)
+        {
+            rank = n - k + 1;
+        }
+
+        Product p;
+        if (method == "mom")
+        {
+            p = Algorithms::deterministicSelect(products, rank, key);
+        }
+        else
+        {
+            p = Algorithms::quickSelect(products, rank, key);
+        }
+
+        std::cout << "PRODUCT," << p.id << "," << p.price << ","
+                  << p.weight << "," << p.priority << "," << p.expectedProfit << "\n";
+        return 0;
+    }
+    else if (command == "knapsack" && argc >= 5)
+    {
+        std::string csvPath = argv[3];
+        int capacity = std::stoi(argv[4]);
+
+        std::vector<Product> products = loadCSV(csvPath);
+        KnapsackResult result = solveKnapsack(products, capacity);
+
+        std::cout << "SUMMARY," << result.maxProfit << "," << result.totalWeight << "\n";
+        for (int i = 0; i < (int)result.selected.size(); i++)
+        {
+            Product p = result.selected[i];
+            std::cout << "SELECTED," << p.id << "," << p.price << ","
+                      << p.weight << "," << p.priority << "," << p.expectedProfit << "\n";
+        }
+
+        int rows = result.dp.size();
+        int cols = (rows > 0) ? result.dp[0].size() : 0;
+        std::cout << "DP_DIM," << rows << "," << cols << "\n";
+
+        for (int i = 0; i < rows; i++)
+        {
+            std::cout << "DP_ROW";
+            for (int w = 0; w < cols; w++)
+            {
+                std::cout << "," << result.dp[i][w];
+            }
+            std::cout << "\n";
+        }
+        return 0;
+    }
+    else if (command == "benchmark")
+    {
+        int sizes[4] = {100, 1000, 10000, 100000};
+        std::string keys[2] = {"price", "profit"};
+
+        for (int s = 0; s < 4; s++)
+        {
+            int n = sizes[s];
+            std::vector<Product> original = generateProducts(n, n);
+
+            for (int k = 0; k < 2; k++)
+            {
+                std::string key = keys[k];
+                std::vector<Product> copyMerge = original;
+                std::vector<Product> copyQuick = original;
+
+                std::chrono::high_resolution_clock::time_point t1 = std::chrono::high_resolution_clock::now();
+                Algorithms::mergeSort(copyMerge, key);
+                std::chrono::high_resolution_clock::time_point t2 = std::chrono::high_resolution_clock::now();
+                double mergeMs = std::chrono::duration<double, std::milli>(t2 - t1).count();
+
+                std::chrono::high_resolution_clock::time_point t3 = std::chrono::high_resolution_clock::now();
+                Algorithms::randomizedQuickSort(copyQuick, key);
+                std::chrono::high_resolution_clock::time_point t4 = std::chrono::high_resolution_clock::now();
+                double quickMs = std::chrono::duration<double, std::milli>(t4 - t3).count();
+
+                std::cout << "BENCH," << n << "," << key << "," << mergeMs << "," << quickMs << "\n";
+            }
+        }
+        return 0;
+    }
+
+    std::cerr << "Unknown command.\n";
+    return 1;
+}
+
+int main(int argc, char * argv[])
 {
     srand(time(0));
+
+    // If called with --cmd by Python GUI, run in bridge mode
+    if (argc > 1 && std::string(argv[1]) == "--cmd")
+    {
+        try
+        {
+            return runCommandMode(argc, argv);
+        }
+        catch (const std::exception &e)
+        {
+            std::cerr << e.what() << "\n";
+            return 1;
+        }
+    }
+
     try
     {
         std::vector<Product> products;
