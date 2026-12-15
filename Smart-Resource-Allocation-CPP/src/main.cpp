@@ -240,6 +240,10 @@ int main()
                 int k = 0;
                 std::cin >> k;
 
+                int method = 1;
+                std::cout << "Pivot Method (1 = Randomized QuickSelect, 2 = Median of Medians): ";
+                std::cin >> method;
+
                 int rank = k;
                 if (choice == 6 && k >= 1 && k <= n)
                 {
@@ -248,7 +252,18 @@ int main()
                 auto copy = products;
                 Algorithms::randomizedQuickSort(copy, key);
                 Algorithms::printProducts(copy);
-                Product p = Algorithms::quickSelect(products, rank, key);
+
+                Product p;
+                if (method == 2)
+                {
+                    p = Algorithms::deterministicSelect(products, rank, key);
+                }
+                else
+                {
+                    p = Algorithms::quickSelect(products, rank, key);
+                }
+
+                // Product p = Algorithms::quickSelect(products, rank, key);
                 std::cout << "\nProduct ID: " << p.id << " | Price: " << p.price
                           << " | Profit: " << p.expectedProfit << '\n';
             }
