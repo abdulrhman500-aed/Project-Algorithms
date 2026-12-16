@@ -877,7 +877,7 @@ class ResourceAllocationWindow(QMainWindow):
         layout.addWidget(self.sort_table, stretch=1)
         return page
 
-    # ---------------- Tab 2: Selection ----------------
+   # ---------------- Tab 2: Selection ----------------
     def build_selection_tab(self):
         page = QWidget()
         layout = QVBoxLayout(page)
@@ -952,21 +952,35 @@ class ResourceAllocationWindow(QMainWindow):
 
         layout.addWidget(form_card)
 
+        # Result Card with 5-Attribute Grid
         res_box = QFrame()
         res_box.setObjectName("ResultBox")
-        res_box.setMinimumHeight(180)
+        res_box.setMinimumHeight(175)
         res_layout = QVBoxLayout(res_box)
         res_layout.setContentsMargins(18, 16, 18, 16)
-        res_layout.setSpacing(8)
+        res_layout.setSpacing(12)
 
-        res_header = QLabel("Selection Output")
-        res_header.setObjectName("SectionTitle")
-        res_layout.addWidget(res_header)
+        self.sel_res_header = QLabel("Selection Output — Choose a query above and click 'Find Target Product'")
+        self.sel_res_header.setObjectName("SectionTitle")
+        res_layout.addWidget(self.sel_res_header)
 
-        self.select_result_label = QLabel("Choose a query above and click 'Find Target Product' to inspect the result.")
-        self.select_result_label.setStyleSheet("font-family: 'Consolas', monospace; font-size: 11pt; color: #1e293b;")
-        self.select_result_label.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
-        res_layout.addWidget(self.select_result_label)
+        cards_row = QHBoxLayout()
+        cards_row.setSpacing(12)
+
+        self.sel_card_id = StatCard("Product ID", "--", "#2563eb")
+        self.sel_card_price = StatCard("Price", "--", "#0f172a")
+        self.sel_card_weight = StatCard("Weight", "--", "#0f172a")
+        self.sel_card_prio = StatCard("Priority", "--", "#7c3aed")
+        self.sel_card_profit = StatCard("Expected Profit", "--", "#059669")
+
+        cards_row.addWidget(self.sel_card_id)
+        cards_row.addWidget(self.sel_card_price)
+        cards_row.addWidget(self.sel_card_weight)
+        cards_row.addWidget(self.sel_card_prio)
+        cards_row.addWidget(self.sel_card_profit)
+
+        res_layout.addLayout(cards_row)
+        res_layout.addStretch()
 
         layout.addWidget(res_box, stretch=1)
         return page
@@ -1235,27 +1249,29 @@ class ResourceAllocationWindow(QMainWindow):
             if query == "Median Product Price":
                 lines = run_cpp_command(["select", ACTIVE_CSV, method, "median", 1])
                 median_val = float(lines[0].split(",")[1])
-                self.select_result_label.setText(
-                    f"Pivot Strategy  : {method_label}\n"
-                    f"Dataset Size    : {len(self.products):,} products\n"
-                    f"--------------------------------------------------\n"
-                    f"Median Price    : ${median_val:,.2f}"
+
+                self.sel_res_header.setText(
+                    f"Selection Output  •  Median Product Price via {method_label} ({len(self.products):,} products)"
                 )
+                self.sel_card_id.set_value("N/A (Median)")
+                self.sel_card_price.set_value(f"${median_val:,.2f}")
+                self.sel_card_weight.set_value("--")
+                self.sel_card_prio.set_value("--")
+                self.sel_card_profit.set_value("--")
             else:
                 k = self.k_spin.value()
                 mode = "cheapest" if query == "k-th Cheapest Product" else "profitable"
                 lines = run_cpp_command(["select", ACTIVE_CSV, method, mode, k])
                 parts = lines[0].split(",")
-                self.select_result_label.setText(
-                    f"Query           : {query} (Rank k = {k})\n"
-                    f"Pivot Strategy  : {method_label}\n"
-                    f"--------------------------------------------------\n"
-                    f"Product ID      : #{parts[1]}\n"
-                    f"Price           : ${float(parts[2]):,.2f}\n"
-                    f"Weight          : {parts[3]} kg\n"
-                    f"Priority        : P{parts[4]}\n"
-                    f"Expected Profit : ${float(parts[5]):,.2f}"
+
+                self.sel_res_header.setText(
+                    f"Selection Output  •  {query} (Rank k = {k}) via {method_label}"
                 )
+                self.sel_card_id.set_value(f"#{parts[1]}")
+                self.sel_card_price.set_value(f"${float(parts[2]):,.2f}")
+                self.sel_card_weight.set_value(f"{parts[3]} kg")
+                self.sel_card_prio.set_value(f"P{parts[4]}")
+                self.sel_card_profit.set_value(f"${float(parts[5]):,.2f}")
         except Exception as exc:
             QMessageBox.critical(self, "Selection Error", str(exc))
 

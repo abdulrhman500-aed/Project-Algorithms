@@ -1336,7 +1336,7 @@ class ResourceAllocationCTkApp(ctk.CTk):
 
         self.bench_btn = ctk.CTkButton(
             ctrl,
-            text="Run All Benchmarks (100 to 100,000)",
+            text="Run All Benchmarks (1,000 to 1,000,000)",
             image=self.icons["play"],
             compound="left",
             height=34,

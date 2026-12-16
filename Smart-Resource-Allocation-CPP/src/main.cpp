@@ -108,7 +108,7 @@ void benchmark()
     std::cout << "--------------------------------------------------------------------------------\n";
     std::cout << std::fixed << std::setprecision(4);
 
-    int sizes[4] = {100, 1000, 10000, 100000};
+    int sizes[4] = {1000, 10000, 100000, 1000000};
     std::string keys[2] = {"price", "profit"};
 
     for (int s = 0; s < 4; s++)
@@ -291,7 +291,7 @@ int runCommandMode(int argc, char *argv[])
     }
     else if (command == "benchmark")
     {
-        int sizes[4] = {100, 1000, 10000, 100000};
+        int sizes[4] = {1000, 10000, 100000, 1000000};
         std::string keys[2] = {"price", "profit"};
 
         for (int s = 0; s < 4; s++)
@@ -325,7 +325,7 @@ int runCommandMode(int argc, char *argv[])
     return 1;
 }
 
-int main(int argc, char * argv[])
+int main(int argc, char *argv[])
 {
     srand(time(0));
 
@@ -368,7 +368,7 @@ int main(int argc, char * argv[])
                       << "5. Find median product price\n"
                       << "6. Find kth most profitable product\n"
                       << "7. Solve 0/1 Knapsack\n"
-                      << "8. Run sorting benchmarks (100 to 100,000)\n"
+                      << "8. Run sorting benchmarks (1,000 to 1,000,000)\n"
                       << "0. Exit\nChoice: ";
             if (!(std::cin >> choice))
                 break;
@@ -534,8 +534,7 @@ int main(int argc, char * argv[])
             }
             else if (choice == 8)
             {
-                std::cout << "Run sorting benchmarks (100 to 100,000) Screen:\n";
-
+                std::cout << "Run sorting benchmarks (1,000 to 1,000,000) Screen:\n";
                 benchmark();
             }
             else if (choice != 0)
