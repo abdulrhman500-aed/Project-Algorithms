@@ -14,6 +14,7 @@ KnapsackResult solveKnapsack(const std::vector<Product> &products, int capacity)
 
     for (int i = 1; i <= numProducts; i++)
     {
+        // indexing is different.
         Product currentProduct = products[i - 1];
         int itemWeight = currentProduct.weight;
         double itemProfit = currentProduct.expectedProfit;

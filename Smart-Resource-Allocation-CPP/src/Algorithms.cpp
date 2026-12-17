@@ -164,9 +164,8 @@ namespace
         return i;
     }
 
-
-    // Sorts a small group (at most 5 elements) using Insertion Sort
-    void sortSmallGroup(std::vector<Product>& products, int start, int end, const std::string& key)
+    // Helper 1: Sorts a small slice products[start..end] using Insertion Sort
+    void sortSmallGroup(std::vector<Product> &products, int start, int end, const std::string &key)
     {
         for (int i = start + 1; i <= end; i++)
         {
@@ -184,19 +183,9 @@ namespace
         }
     }
 
-    // Divides products into groups of 5, finds each group's median,
-    // and recursively finds the median of those medians
-    Product chooseMedianOfMediansPivot(std::vector<Product>& products, int low, int high, const std::string& key)
+    // Helper 2: Splits products[low..high] into groups of 5 and returns each group's median
+    std::vector<Product> collectGroupMedians(std::vector<Product> &products, int low, int high, const std::string &key)
     {
-        int totalElements = high - low + 1;
-
-        if (totalElements <= 5)
-        {
-            sortSmallGroup(products, low, high, key);
-            int middleIndex = low + (totalElements / 2);
-            return products[middleIndex];
-        }
-
         std::vector<Product> medians;
 
         for (int groupStart = low; groupStart <= high; groupStart += 5)
@@ -214,16 +203,12 @@ namespace
             medians.push_back(products[medianIndex]);
         }
 
-        int numMedians = medians.size();
-        int middleRank = (numMedians + 1) / 2;
-
-        return Algorithms::deterministicSelect(medians, middleRank, key);
+        return medians;
     }
 
-    // Partitions products[low..high] using the Median of Medians pivot
-    int partitionDeterministic(std::vector<Product>& products, int low, int high, const std::string& key)
+    // Helper 3: Partitions products[low..high] around the provided pivotProduct
+    int partitionAroundPivot(std::vector<Product> &products, int low, int high, const Product &pivotProduct, const std::string &key)
     {
-        Product pivotProduct = chooseMedianOfMediansPivot(products, low, high, key);
         double pivotValue = valueOf(pivotProduct, key);
 
         // Locate the chosen pivot product in products[low..high]
@@ -237,30 +222,32 @@ namespace
             }
         }
 
-        // Move pivot to the end and partition around it
+        // Move pivot to the end so we can scan low..high - 1
         Product temp = products[pivotIndex];
         products[pivotIndex] = products[high];
         products[high] = temp;
 
-        int i = low;
+        int storeIndex = low;
         for (int j = low; j < high; j++)
         {
             double currentValue = valueOf(products[j], key);
             if (currentValue < pivotValue)
             {
-                temp = products[i];
-                products[i] = products[j];
+                temp = products[storeIndex];
+                products[storeIndex] = products[j];
                 products[j] = temp;
-                i++;
+                storeIndex++;
             }
         }
 
-        temp = products[i];
-        products[i] = products[high];
+        // Place pivot in its final sorted position
+        temp = products[storeIndex];
+        products[storeIndex] = products[high];
         products[high] = temp;
 
-        return i;
+        return storeIndex;
     }
+
 }
 
 namespace Algorithms
@@ -318,8 +305,7 @@ namespace Algorithms
         throw std::runtime_error("QuickSelect failed.");
     }
 
-    
-    Product deterministicSelect(std::vector<Product> products, int k, const std::string& key)
+    Product deterministicSelect(std::vector<Product> products, int k, const std::string &key)
     {
         int n = products.size();
         if (k < 1 || k > n)
@@ -333,7 +319,24 @@ namespace Algorithms
 
         while (low <= high)
         {
-            int pivotIndex = partitionDeterministic(products, low, high, key);
+            int totalElements = high - low + 1;
+            Product pivotProduct;
+
+            if (totalElements <= 5)
+            {
+                sortSmallGroup(products, low, high, key);
+                int middleIndex = low + (totalElements / 2);
+                pivotProduct = products[middleIndex];
+            }
+            else
+            {
+                std::vector<Product> medians = collectGroupMedians(products, low, high, key);
+                int numMedians = medians.size();
+                int middleRank = (numMedians + 1) / 2;
+                pivotProduct = deterministicSelect(medians, middleRank, key);
+            }
+
+            int pivotIndex = partitionAroundPivot(products, low, high, pivotProduct, key);
 
             if (pivotIndex == targetIndex)
             {
@@ -351,8 +354,7 @@ namespace Algorithms
 
         throw std::runtime_error("Deterministic Select failed.");
     }
-    
-    
+
     double medianPrice(const std::vector<Product> &products)
     {
         int n = products.size();
@@ -390,19 +392,19 @@ namespace Algorithms
                   << std::setw(16) << "Expected Profit" << "\n";
 
         std::cout << "--------------------------------------------------------\n";
-        
+
         std::cout << std::fixed << std::setprecision(2);
-        
+
         int n = products.size();
         for (int i = 0; i < n; i++)
         {
             Product p = products[i];
             std::cout << std::left
-            << std::setw(8) << p.id
-            << std::setw(12) << p.price
-            << std::setw(10) << p.weight
-            << std::setw(10) << p.priority
-            << std::setw(16) << p.expectedProfit << "\n";
+                      << std::setw(8) << p.id
+                      << std::setw(12) << p.price
+                      << std::setw(10) << p.weight
+                      << std::setw(10) << p.priority
+                      << std::setw(16) << p.expectedProfit << "\n";
         }
         std::cout << "--------------------------------------------------------\n";
     }

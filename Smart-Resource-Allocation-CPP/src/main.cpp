@@ -490,6 +490,7 @@ int main(int argc, char *argv[])
 
                     int numRows = result.dp.size();
                     int numCols = result.dp[0].size();
+                    //
                     int colsPerBlock = 10;
 
                     for (int startCol = 0; startCol < numCols; startCol += colsPerBlock)
